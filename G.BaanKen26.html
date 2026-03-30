@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pot Split - ระบบหารค่าต้ม</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap');
+        
+        :root {
+            --primary: #5c67f2;
+            --secondary: #707070;
+            --success: #00c853;
+            --danger: #ff5252;
+            --warning: #ffab40;
+            --bg: #f4f7fe;
+            --card: #ffffff;
+            --text: #2d3436;
+        }
+
+        * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { background-color: var(--bg); margin: 0; padding: 0; color: var(--text); }
+
+        .app-container { max-width: 500px; margin: 0 auto; background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; position: relative; }
+        
+        /* Header Style */
+        header { 
+            background: linear-gradient(135deg, #5c67f2 0%, #2d3436 100%);
+            color: white; padding: 30px 20px;
+            border-radius: 0 0 30px 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        header h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+
+        .stats-row { 
+            display: grid; grid-template-columns: 1fr 1fr 1fr; 
+            margin-top: 20px; background: rgba(255,255,255,0.1);
+            padding: 15px; border-radius: 20px; backdrop-filter: blur(10px);
+        }
+        .stat-box span { font-size: 11px; opacity: 0.8; display: block; margin-bottom: 4px; }
+        .stat-box strong { font-size: 18px; display: block; }
+
+        /* Navigation */
+        .nav-tabs { 
+            display: flex; background: white; margin: -20px 20px 10px 20px;
+            border-radius: 15px; padding: 5px; box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            position: sticky; top: 10px; z-index: 100;
+        }
+        .tab-btn { 
+            flex: 1; padding: 12px; border: none; background: none; 
+            font-weight: 600; color: var(--secondary); cursor: pointer; border-radius: 12px;
+            transition: 0.3s; font-size: 14px;
+        }
+        .tab-btn.active { background: var(--primary); color: white; }
+
+        .content { flex: 1; padding: 15px 20px; }
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Cards & Elements */
+        .card { 
+            background: var(--card); border-radius: 20px; padding: 18px; 
+            margin-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+        
+        .bank-info {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border: none; border-radius: 20px; padding: 20px; color: #1565c0;
+            position: relative; overflow: hidden;
+        }
+        .bank-info::after {
+            content: '💳'; position: absolute; right: -10px; bottom: -10px;
+            font-size: 80px; opacity: 0.1; transform: rotate(-20deg);
+        }
+
+        .input-group { position: relative; margin-bottom: 15px; }
+        .main-input { 
+            width: 100%; padding: 15px; border: 2px solid transparent; 
+            background: white; border-radius: 15px; font-size: 16px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03); transition: 0.3s;
+        }
+        .main-input:focus { border-color: var(--primary); outline: none; }
+
+        .btn { 
+            width: 100%; padding: 15px; border-radius: 15px; border: none; 
+            font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(92, 103, 242, 0.3); }
+        .btn-success { background: var(--success); color: white; padding: 8px 18px; font-size: 14px; width: auto; border-radius: 10px; }
+        .btn-outline { background: white; color: var(--primary); border: 1.5px solid var(--primary); font-size: 13px; padding: 8px 15px; width: auto; border-radius: 10px; }
+
+        /* Custom Table */
+        .user-row { 
+            display: flex; align-items: center; justify-content: space-between; 
+            padding: 15px 0; border-bottom: 1px solid #eee;
+        }
+        .user-info { display: flex; flex-direction: column; }
+        .user-name { font-weight: 700; font-size: 16px; color: var(--text); }
+        .user-debt { font-size: 13px; font-weight: 600; }
+
+        /* Modals */
+        .modal { 
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); 
+            z-index: 1000; align-items: flex-end; backdrop-filter: blur(4px);
+        }
+        .modal-content { 
+            background: white; width: 100%; max-width: 500px; border-radius: 30px 30px 0 0; 
+            padding: 30px; max-height: 90vh; overflow-y: auto; animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        .tag-container { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0; }
+        .p-tag { 
+            padding: 10px 18px; border-radius: 12px; background: #f0f2f5; 
+            cursor: pointer; font-size: 13px; font-weight: 600; color: #636e72;
+            transition: 0.2s; border: 2px solid transparent;
+        }
+        .p-tag.full { background: #e8f0fe; color: var(--primary); border-color: var(--primary); }
+        .p-tag.half { background: #fff3e0; color: var(--warning); border-color: var(--warning); }
+        .p-tag.none { opacity: 0.5; }
+
+        .slip-preview-img { width: 100%; border-radius: 20px; margin-top: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h2>G.BaanKen</h2>
+        <div class="stats-row">
+            <div class="stat-box"><span>เมนูหม้อนี้</span><strong id="head-items">0</strong></div>
+            <div class="stat-box"><span>ยอดรวม (฿)</span><strong id="head-total">0</strong></div>
+            <div class="stat-box"><span>สมาชิก</span><strong id="head-people">0</strong></div>
+        </div>
+    </header>
+
+    <nav class="nav-tabs">
+        <button class="tab-btn active" onclick="showPage('page-names', this)">สมาชิก</button>
+        <button class="tab-btn" onclick="showPage('page-items', this)">รายการ</button>
+        <button class="tab-btn" onclick="showPage('page-summary', this)">จ่ายเงิน</button>
+    </nav>
+
+    <div class="content">
+        <div id="page-names" class="page active">
+            <div class="input-group">
+                <input type="text" id="addNameInput" class="main-input" placeholder="เพิ่มชื่อเพื่อน..." onkeyup="if(event.key==='Enter')addPerson()">
+                <button class="btn btn-primary" style="margin-top:10px" onclick="addPerson()">+ เพิ่มเข้ากลุ่ม</button>
+            </div>
+            <div id="names-list" class="card">
+                </div>
+            <button class="btn btn-outline" style="width:100%" onclick="openBankSettings()">⚙️ ตั้งค่ารับเงิน</button>
+        </div>
+
+        <div id="page-items" class="page">
+            <div id="food-items-list"></div>
+            <button class="btn btn-primary" onclick="openFoodModal()">+ เพิ่มเมนูใหม่</button>
+        </div>
+
+        <div id="page-summary" class="page">
+            <div class="bank-info" id="bank-card" onclick="copyBankInfo()">
+                <div style="font-size: 12px; opacity: 0.8;">โอนเข้าบัญชี (แตะเพื่อคัดลอก):</div>
+                <div id="bank-text" style="font-size: 18px; font-weight: 700; margin: 5px 0;">ยังไม่ได้ตั้งค่า</div>
+                <div id="bank-user" style="font-size: 14px;">กรุณาระบุเลขบัญชีในเมนูตั้งค่า</div>
+            </div>
+            <div id="summary-pay-list" style="margin-top:20px"></div>
+            <center><button class="btn" style="color:var(--danger); font-size:12px; margin-top:30px; width:auto; background:none;" onclick="resetApp()">ล้างข้อมูลทั้งหมด</button></center>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="foodModal"><div class="modal-content">
+    <h3>🥘 เพิ่มเมนูอาหาร</h3>
+    <input type="text" id="foodName" class="main-input" placeholder="ชื่ออาหาร">
+    <input type="number" id="foodPrice" class="main-input" placeholder="ราคา (บาท)" style="margin-top:10px">
+    <p style="font-size:12px; color:var(--secondary); margin-top:15px;">ใครกินบ้าง? (แตะเพื่อเปลี่ยน: ไม่กิน > เต็ม > ครึ่ง)</p>
+    <div id="modal-people-select" class="tag-container"></div>
+    <button class="btn btn-primary" onclick="saveFood()">บันทึกรายการ</button>
+    <button class="btn" style="background:none;" onclick="closeModal('foodModal')">ยกเลิก</button>
+</div></div>
+
+<div class="modal" id="payModal"><div class="modal-content">
+    <h3>💸 แจ้งโอนเงิน</h3>
+    <div style="background:#f8f9fa; padding:20px; border-radius:20px; text-align:center;">
+        <span style="font-size:14px; color:var(--secondary);">ยอดที่ต้องโอน</span>
+        <div id="payAmtText" style="font-size:32px; font-weight:800; color:var(--primary);">0.00</div>
+    </div>
+    <div style="margin-top:20px;">
+        <label style="font-size:13px; font-weight:600;">แนบสลิป:</label>
+        <input type="file" id="slipInput" accept="image/*" class="main-input" style="margin-top:8px" onchange="previewImage(this)">
+        <img id="previewSlip" class="slip-preview-img" style="display:none;">
+    </div>
+    <button class="btn btn-primary" style="margin-top:20px;" onclick="confirmPayment()">ยืนยันแจ้งจ่าย</button>
+    <button class="btn" style="background:none;" onclick="closeModal('payModal')">ยกเลิก</button>
+</div></div>
+
+<div class="modal" id="archiveModal"><div class="modal-content">
+    <h3 id="archiveTitle">ประวัติสลิป</h3>
+    <div id="archive-content"></div>
+    <button class="btn btn-primary" onclick="closeModal('archiveModal')">ปิดหน้าต่าง</button>
+</div></div>
+
+<div class="modal" id="bankModal"><div class="modal-content">
+    <h3>⚙️ ตั้งค่าบัญชีรับเงิน</h3>
+    <input type="text" id="setBankName" class="main-input" placeholder="ธนาคาร / พร้อมเพย์">
+    <input type="text" id="setBankNo" class="main-input" placeholder="เลขบัญชี / เบอร์โทร" style="margin-top:10px">
+    <input type="text" id="setBankUser" class="main-input" placeholder="ชื่อบัญชี" style="margin-top:10px">
+    <button class="btn btn-primary" style="margin-top:20px" onclick="saveBankSettings()">บันทึกข้อมูล</button>
+    <button class="btn" style="background:none;" onclick="closeModal('bankModal')">ปิด</button>
+</div></div>
+
+<script>
+    let db = {
+        people: JSON.parse(localStorage.getItem('ps_people')) || ["บ้ง", "บอส", "นาย", "แบงค์", "กัส", "อุ่น", "แทน", "อเล็ก", "เจน", "พลับ", "อั้ม"],
+        foods: JSON.parse(localStorage.getItem('ps_foods')) || [],
+        history: JSON.parse(localStorage.getItem('ps_history')) || {},
+        bank: JSON.parse(localStorage.getItem('ps_bank')) || { name: '', no: '', user: '' }
+    };
+
+    function saveDB() {
+        localStorage.setItem('ps_people', JSON.stringify(db.people));
+        localStorage.setItem('ps_foods', JSON.stringify(db.foods));
+        localStorage.setItem('ps_history', JSON.stringify(db.history));
+        localStorage.setItem('ps_bank', JSON.stringify(db.bank));
+        updateUI();
+    }
+
+    function showPage(id, btn) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function updateUI() {
+        document.getElementById('head-items').innerText = db.foods.length;
+        document.getElementById('head-total').innerText = db.foods.reduce((s,f)=>s+f.price, 0).toLocaleString();
+        document.getElementById('head-people').innerText = db.people.length;
+        
+        document.getElementById('bank-text').innerText = db.bank.no ? `${db.bank.name} ${db.bank.no}` : 'ยังไม่ได้ตั้งค่า';
+        document.getElementById('bank-user').innerText = db.bank.user || 'แตะที่นี่เพื่อตั้งค่าเลขบัญชี';
+
+        const debts = calculateDebts();
+        
+        // Page 1: สมาชิก
+        const nList = document.getElementById('names-list');
+        nList.innerHTML = '';
+        db.people.forEach((name, idx) => {
+            const paid = (db.history[name] || []).reduce((s,h)=>s+h.amt, 0);
+            const owed = Math.max(0, (debts[name] || 0) - paid);
+            const slipCount = (db.history[name] || []).filter(h => h.slip).length;
+
+            nList.innerHTML += `
+                <div class="user-row">
+                    <div class="user-info">
+                        <span class="user-name">${name}</span>
+                        <span class="user-debt" style="color:${owed>0?'var(--warning)':'var(--success)'}">
+                            ${owed > 0 ? 'ค้าง '+owed.toFixed(2)+' ฿' : 'จ่ายครบแล้ว'}
+                        </span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        ${slipCount > 0 ? `<button class="btn-outline" onclick="viewArchive('${name}')">สลิป (${slipCount})</button>` : ''}
+                        <span style="cursor:pointer; opacity:0.3;" onclick="deletePerson(${idx})">🗑️</span>
+                    </div>
+                </div>`;
+        });
+
+        // Page 2: รายการ
+        const fList = document.getElementById('food-items-list');
+        fList.innerHTML = '';
+        db.foods.forEach((f, idx) => {
+            fList.innerHTML += `<div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div>
+                        <strong style="font-size:16px;">${f.name}</strong><br>
+                        <small style="color:var(--secondary); font-size:11px;">${f.eaters.map(e => e.name).join(', ')}</small>
+                    </div>
+                    <div style="text-align:right;">
+                        <span style="font-weight:700; color:var(--primary);">${f.price} ฿</span><br>
+                        <span style="color:var(--danger); font-size:11px; cursor:pointer;" onclick="deleteFood(${idx})">ลบ</span>
+                    </div>
+                </div>
+            </div>`;
+        });
+
+        // Page 3: จ่ายเงิน
+        const pList = document.getElementById('summary-pay-list');
+        pList.innerHTML = '';
+        db.people.forEach(name => {
+            const owed = Math.max(0, (debts[name] || 0) - (db.history[name] || []).reduce((s,h)=>s+h.amt, 0));
+            if(owed > 0) {
+                pList.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+                    <span><strong style="font-size:16px;">${name}</strong><br><small style="color:var(--warning)">ยอด: ${owed.toFixed(2)} ฿</small></span>
+                    <button class="btn-success" onclick="openPayModal('${name}', ${owed})">แจ้งจ่าย</button>
+                </div>`;
+            }
+        });
+    }
+
+    function calculateDebts() {
+        let d = {}; db.people.forEach(p => d[p] = 0);
+        db.foods.forEach(f => {
+            const tw = f.eaters.reduce((s,e)=>s+e.weight, 0);
+            const up = f.price / (tw || 1);
+            f.eaters.forEach(e => { if(d[e.name]!==undefined) d[e.name] += (up * e.weight); });
+        });
+        return d;
+    }
+
+    function addPerson() {
+        const n = document.getElementById('addNameInput').value.trim();
+        if(n && !db.people.includes(n)) { db.people.push(n); document.getElementById('addNameInput').value = ''; saveDB(); }
+    }
+
+    function deletePerson(idx) { if(confirm(`ลบคุณ ${db.people[idx]}?`)) { db.people.splice(idx, 1); saveDB(); } }
+
+    function openFoodModal() {
+        const grid = document.getElementById('modal-people-select'); grid.innerHTML = '';
+        db.people.forEach(p => {
+            const t = document.createElement('div'); t.className = 'p-tag full'; t.innerText = p;
+            t.onclick = function() {
+                if(this.classList.contains('full')) this.className = 'p-tag half';
+                else if(this.classList.contains('half')) this.className = 'p-tag none';
+                else this.className = 'p-tag full';
+            };
+            grid.appendChild(t);
+        });
+        document.getElementById('foodModal').style.display = 'flex';
+    }
+
+    function saveFood() {
+        const n = document.getElementById('foodName').value; const p = parseFloat(document.getElementById('foodPrice').value);
+        let eats = []; document.querySelectorAll('#modal-people-select .p-tag').forEach(t => {
+            if(!t.classList.contains('none')) eats.push({ name: t.innerText, weight: t.classList.contains('full')?1:0.5 });
+        });
+        if(n && p) { db.foods.push({ name:n, price:p, eaters:eats }); closeModal('foodModal'); document.getElementById('foodName').value=''; document.getElementById('foodPrice').value=''; saveDB(); }
+    }
+
+    let tPay = ""; let tAmt = 0;
+    function openPayModal(name, amt) {
+        tPay = name; tAmt = amt;
+        document.getElementById('payAmtText').innerText = amt.toFixed(2);
+        document.getElementById('previewSlip').style.display = 'none';
+        document.getElementById('payModal').style.display = 'flex';
+    }
+
+    function confirmPayment() {
+        const s = document.getElementById('previewSlip').style.display === 'block' ? document.getElementById('previewSlip').src : null;
+        if(!db.history[tPay]) db.history[tPay] = [];
+        db.history[tPay].push({ amt: tAmt, slip: s, date: new Date().toLocaleString('th-TH') });
+        saveDB(); closeModal('payModal');
+    }
+
+    function previewImage(i) {
+        if(i.files && i.files[0]) {
+            let r = new FileReader(); r.onload = e => { document.getElementById('previewSlip').src = e.target.result; document.getElementById('previewSlip').style.display = 'block'; };
+            r.readAsDataURL(i.files[0]);
+        }
+    }
+
+    function viewArchive(n) {
+        const c = document.getElementById('archive-content'); c.innerHTML = '';
+        (db.history[n] || []).forEach(h => { c.innerHTML += `<div class="card" style="background:#f8f9fa;"><small style="color:var(--secondary)">${h.date}</small><br><strong>${h.amt.toFixed(2)} ฿</strong><br>${h.slip?`<img src="${h.slip}" class="slip-preview-img">`:''}</div>`; });
+        document.getElementById('archiveModal').style.display = 'flex';
+    }
+
+    function copyBankInfo() {
+        if(!db.bank.no) return openBankSettings();
+        const text = `${db.bank.name} ${db.bank.no} ${db.bank.user}`;
+        navigator.clipboard.writeText(db.bank.no).then(() => alert('คัดลอกเลขบัญชีแล้ว: ' + db.bank.no));
+    }
+
+    function openBankSettings() {
+        document.getElementById('setBankName').value = db.bank.name;
+        document.getElementById('setBankNo').value = db.bank.no;
+        document.getElementById('setBankUser').value = db.bank.user;
+        document.getElementById('bankModal').style.display = 'flex';
+    }
+
+    function saveBankSettings() {
+        db.bank = { name: document.getElementById('setBankName').value, no: document.getElementById('setBankNo').value, user: document.getElementById('setBankUser').value };
+        saveDB(); closeModal('bankModal');
+    }
+
+    function deleteFood(i) { if(confirm('ลบเมนูนี้?')) { db.foods.splice(i, 1); saveDB(); } }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function resetApp() { if(confirm('ต้องการล้างข้อมูลทั้งหมดใช่ไหม?')) { localStorage.clear(); location.reload(); } }
+
+    updateUI();
+</script>
+</body>
+</html>
+<script>
+    // ส่วนที่แก้ไข: ปรับปรุง Logic การแสดงผลและการเลือกคนใน Modal
+    function openFoodModal() {
+        const grid = document.getElementById('modal-people-select'); 
+        grid.innerHTML = '';
+        
+        db.people.forEach(p => {
+            const t = document.createElement('div');
+            // เริ่มต้นที่ 'none' (สีเทา / ไม่กิน)
+            t.className = 'p-tag none'; 
+            t.innerText = p;
+            
+            t.onclick = function() {
+                if(this.classList.contains('none')) {
+                    // กดครั้งที่ 1: กินเต็ม (full)
+                    this.className = 'p-tag full';
+                } else if(this.classList.contains('full')) {
+                    // กดครั้งที่ 2: กินครึ่ง (half)
+                    this.className = 'p-tag half';
+                } else {
+                    // กดครั้งที่ 3: กลับไปไม่กิน (none)
+                    this.className = 'p-tag none';
+                }
+            };
+            grid.appendChild(t);
+        });
+        document.getElementById('foodModal').style.display = 'flex';
+    }
+
+    function saveFood() {
+        const n = document.getElementById('foodName').value; 
+        const p = parseFloat(document.getElementById('foodPrice').value);
+        let eats = []; 
+        
+        // กรองเฉพาะคนที่มีสถานะ full หรือ half (ไม่ใช่ none)
+        document.querySelectorAll('#modal-people-select .p-tag').forEach(t => {
+            if(!t.classList.contains('none')) {
+                eats.push({ 
+                    name: t.innerText, 
+                    weight: t.classList.contains('full') ? 1 : 0.5 
+                });
+            }
+        });
+
+        if(n && p) { 
+            if(eats.length === 0) {
+                alert('กรุณาเลือกอย่างน้อย 1 คนที่ทานเมนูนี้ครับ');
+                return;
+            }
+            db.foods.push({ name: n, price: p, eaters: eats }); 
+            closeModal('foodModal'); 
+            document.getElementById('foodName').value = ''; 
+            document.getElementById('foodPrice').value = ''; 
+            saveDB(); 
+        } else {
+            alert('กรุณากรอกชื่ออาหารและราคาให้ครบถ้วน');
+        }
+    }
+</script>
+</body>
+</html>
